@@ -1,0 +1,204 @@
+
+import React, { useState, useCallback, useEffect } from 'react';
+import { JourneyStep } from './types';
+import FloatingParticles from './components/FloatingParticles';
+import { generateHeartfeltReason } from './services/geminiService';
+
+const App: React.FC = () => {
+  const [step, setStep] = useState<JourneyStep>(JourneyStep.START);
+  const [keywords, setKeywords] = useState('');
+  const [aiMessage, setAiMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [noButtonStyle, setNoButtonStyle] = useState<React.CSSProperties>({});
+
+  const nextStep = () => {
+    const steps = Object.values(JourneyStep);
+    const currentIndex = steps.indexOf(step);
+    if (currentIndex < steps.length - 1) {
+      setStep(steps[currentIndex + 1]);
+    }
+  };
+
+  const handleGenerate = async () => {
+    setLoading(true);
+    const msg = await generateHeartfeltReason(keywords || "kindness, laughter, soul");
+    setAiMessage(msg);
+    setLoading(false);
+    nextStep();
+  };
+
+  const moveNoButton = () => {
+    const x = Math.random() * 200 - 100;
+    const y = Math.random() * 200 - 100;
+    setNoButtonStyle({
+      transform: `translate(${x}px, ${y}px)`,
+      transition: 'transform 0.2s ease-out'
+    });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 relative">
+      <FloatingParticles />
+      
+      <div className="z-10 w-full max-w-2xl">
+        {step === JourneyStep.START && (
+          <div className="text-center fade-in space-y-8">
+            <h1 className="text-4xl md:text-6xl font-serif italic text-white/90">
+              For someone special.
+            </h1>
+            <p className="text-white/50 text-lg tracking-widest uppercase">
+              A message from the heart
+            </p>
+            <button 
+              onClick={nextStep}
+              className="mt-12 px-8 py-3 rounded-full border border-white/20 hover:bg-white hover:text-black transition-all duration-500 glass"
+            >
+              Begin the journey
+            </button>
+          </div>
+        )}
+
+        {step === JourneyStep.REFLECTION && (
+          <div className="text-center fade-in space-y-6">
+            <p className="text-2xl md:text-3xl font-serif text-white/80 leading-relaxed">
+              "I've spent a lot of time reflecting lately... on the silence between us, and the weight of words left unsaid."
+            </p>
+            <button 
+              onClick={nextStep}
+              className="text-white/40 hover:text-white transition-colors duration-300 pt-8"
+            >
+              Wait, please listen...
+            </button>
+          </div>
+        )}
+
+        {step === JourneyStep.THE_REASON && (
+          <div className="text-center fade-in space-y-8">
+            <h2 className="text-xl text-white/60 tracking-widest uppercase">The Reason</h2>
+            <p className="text-3xl md:text-4xl font-serif italic">
+              "Because you are the part of my world that makes everything else make sense."
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+              <div className="glass p-6 rounded-2xl">
+                <p className="text-white/40 text-sm mb-2">Your Laughter</p>
+                <p className="text-white/80">The brightest sound in my darkest days.</p>
+              </div>
+              <div className="glass p-6 rounded-2xl">
+                <p className="text-white/40 text-sm mb-2">Your Soul</p>
+                <p className="text-white/80">Pure, kind, and more than I deserve.</p>
+              </div>
+            </div>
+            <button 
+              onClick={nextStep}
+              className="mt-8 px-8 py-3 rounded-full bg-white text-black font-medium hover:scale-105 transition-transform"
+            >
+              Tell me more
+            </button>
+          </div>
+        )}
+
+        {step === JourneyStep.AI_BRIDGE && (
+          <div className="fade-in glass p-8 md:p-12 rounded-3xl space-y-6">
+            <h3 className="text-2xl font-serif italic">What makes us 'us'?</h3>
+            <p className="text-white/60">Help me find the right words to describe you.</p>
+            <input 
+              type="text" 
+              placeholder="Enter a few words (e.g., kindness, smile, support)"
+              className="w-full bg-transparent border-b border-white/20 py-4 focus:outline-none focus:border-white transition-colors text-xl font-serif"
+              value={keywords}
+              onChange={(e) => setKeywords(e.target.value)}
+            />
+            <button 
+              onClick={handleGenerate}
+              disabled={loading}
+              className="w-full py-4 rounded-xl bg-gradient-to-r from-purple-900/40 to-blue-900/40 border border-white/10 hover:border-white/30 transition-all flex items-center justify-center"
+            >
+              {loading ? (
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-white rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-white rounded-full animate-bounce delay-75"></div>
+                  <div className="w-2 h-2 bg-white rounded-full animate-bounce delay-150"></div>
+                </div>
+              ) : "Synthesize Reflection"}
+            </button>
+          </div>
+        )}
+
+        {step === JourneyStep.THE_APOLOGY && (
+          <div className="text-center fade-in space-y-8">
+            <div className="glass p-10 rounded-3xl border-purple-500/20">
+              <p className="text-2xl font-serif italic text-purple-200/90 leading-relaxed mb-6">
+                "{aiMessage}"
+              </p>
+              <div className="h-px w-24 bg-white/20 mx-auto mb-6"></div>
+              <h2 className="text-4xl md:text-5xl font-serif mb-4">I am truly sorry.</h2>
+              <p className="text-white/50 max-w-md mx-auto">
+                I made a mistake, and the thought of causing you even a moment of pain hurts more than anything else. Please, let me make it right.
+              </p>
+            </div>
+            <button 
+              onClick={nextStep}
+              className="px-12 py-4 rounded-full border border-white/20 hover:bg-white hover:text-black transition-all duration-500"
+            >
+              Continue to the end
+            </button>
+          </div>
+        )}
+
+        {step === JourneyStep.FORGIVENESS && (
+          <div className="text-center fade-in space-y-12">
+            <h2 className="text-3xl md:text-5xl font-serif italic">Can you forgive me?</h2>
+            <div className="flex flex-col md:flex-row items-center justify-center gap-6">
+              <button 
+                onClick={() => setStep(JourneyStep.ACCEPTED)}
+                className="px-12 py-4 rounded-full bg-white text-black text-xl font-bold hover:scale-110 transition-transform shadow-[0_0_30px_rgba(255,255,255,0.3)]"
+              >
+                Yes, I forgive you
+              </button>
+              <button 
+                onMouseEnter={moveNoButton}
+                onClick={moveNoButton}
+                style={noButtonStyle}
+                className="px-12 py-4 rounded-full border border-white/20 text-white/40 hover:text-white transition-all"
+              >
+                Not just yet
+              </button>
+            </div>
+            <p className="text-white/20 text-sm italic">
+              (Take your time, I'm not going anywhere.)
+            </p>
+          </div>
+        )}
+
+        {step === JourneyStep.ACCEPTED && (
+          <div className="text-center fade-in space-y-8 py-20">
+            <div className="relative">
+               <div className="absolute inset-0 bg-white/20 blur-3xl rounded-full scale-150 animate-pulse"></div>
+               <h1 className="text-6xl md:text-8xl font-serif italic relative z-10 text-white drop-shadow-2xl">Thank you.</h1>
+            </div>
+            <p className="text-2xl text-white/60 font-serif italic mt-8">
+              "You just made my world bright again."
+            </p>
+            <div className="mt-12 flex justify-center">
+               <svg className="w-12 h-12 text-red-400 animate-bounce" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+               </svg>
+            </div>
+            <button 
+              onClick={() => setStep(JourneyStep.START)}
+              className="text-white/20 hover:text-white transition-colors text-xs uppercase tracking-[0.2em] mt-24"
+            >
+              Restart the memory
+            </button>
+          </div>
+        )}
+      </div>
+
+      <footer className="fixed bottom-6 text-white/10 text-[10px] uppercase tracking-widest z-0 pointer-events-none">
+        Built with love & sincerity • 2025
+      </footer>
+    </div>
+  );
+};
+
+export default App;
